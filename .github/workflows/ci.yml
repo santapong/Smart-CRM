@@ -91,7 +91,7 @@ jobs:
   e2e:
     name: E2E smoke
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
