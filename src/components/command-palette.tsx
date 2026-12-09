@@ -46,16 +46,27 @@ export function CommandPalette() {
   const [loading, setLoading] = React.useState(false);
   const [selected, setSelected] = React.useState(0);
   const seq = React.useRef(0);
+  const isOpen = React.useRef(false);
+  const opener = React.useRef<HTMLElement | SVGElement | null>(null);
+
+  const setPaletteOpen = React.useCallback((nextOpen: boolean) => {
+    if (nextOpen && !isOpen.current) {
+      const active = document.activeElement;
+      opener.current = active instanceof HTMLElement || active instanceof SVGElement ? active : null;
+    }
+    isOpen.current = nextOpen;
+    setOpen(nextOpen);
+  }, []);
 
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((o) => !o);
+        setPaletteOpen(!isOpen.current);
       }
     }
     function onOpen() {
-      setOpen(true);
+      setPaletteOpen(true);
     }
     window.addEventListener("keydown", onKey);
     window.addEventListener(OPEN_EVENT, onOpen);
@@ -63,7 +74,7 @@ export function CommandPalette() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_EVENT, onOpen);
     };
-  }, []);
+  }, [setPaletteOpen]);
 
   React.useEffect(() => {
     if (!open) {
@@ -97,7 +108,8 @@ export function CommandPalette() {
   const items: Item[] = showingPages ? PAGES.map((p) => ({ href: p.href, title: p.title })) : hits;
 
   function go(href: string) {
-    setOpen(false);
+    opener.current = null;
+    setPaletteOpen(false);
     router.push(href);
   }
 
@@ -119,8 +131,17 @@ export function CommandPalette() {
   let flatIndex = -1;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="top-[15%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0">
+    <Dialog open={open} onOpenChange={setPaletteOpen}>
+      <DialogContent
+        className="top-[15%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (isOpen.current) return;
+          const element = opener.current;
+          opener.current = null;
+          if (element?.isConnected) element.focus();
+        }}
+      >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <div className="flex items-center gap-2 border-b px-3">
           {loading ? (
